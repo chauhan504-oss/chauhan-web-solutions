@@ -33,25 +33,34 @@
   .then(items=>{
     if(!Array.isArray(items)||!items.length)return;
     addStyle();
+    const page=location.pathname.toLowerCase();
     const products=items.filter(x=>x.item_type==="product");
     const blogs=items.filter(x=>x.item_type==="blog");
     const gallery=items.filter(x=>x.item_type==="gallery");
-    if(products.length){
-      let grid=document.querySelector("#products");
-      if(!grid){
-        const section=makeSection("cws-products","OUR PRODUCTS","Products & Solutions");
-        document.querySelector("footer")?.before(section);grid=section.querySelector(".cws-cms-grid");
-      }
-      products.forEach(item=>grid.insertAdjacentHTML("beforeend",card(item)));
-    }
     const footer=document.querySelector("footer");
-    if(blogs.length&&footer){
-      const section=makeSection("cws-blog","LATEST UPDATES","News & Articles");
-      section.querySelector(".cws-cms-grid").innerHTML=blogs.map(card).join("");footer.before(section);
-    }
-    if(gallery.length&&footer){
-      const section=makeSection("cws-gallery","PROJECTS & MOMENTS","Photo Gallery");
-      section.querySelector(".cws-cms-grid").innerHTML=gallery.map(card).join("");footer.before(section);
+    const addSection=(id,kicker,heading,records)=>{
+      if(!records.length||!footer||document.getElementById(id))return;
+      const section=makeSection(id,kicker,heading);
+      section.querySelector(".cws-cms-grid").innerHTML=records.map(card).join("");
+      footer.before(section);
+    };
+    if(page.endsWith("blog.html")){
+      addSection("cws-blog","LATEST UPDATES","News & Articles",blogs);
+    } else if(page.endsWith("gallery.html")){
+      addSection("cws-gallery","PROJECTS & MOMENTS","Photo Gallery",gallery);
+    } else if(page.endsWith("services.html")){
+      addSection("cws-products","OUR PRODUCTS","Products & Solutions",products);
+    } else {
+      if(products.length){
+        let grid=document.querySelector("#products");
+        if(!grid){
+          const section=makeSection("cws-products","OUR PRODUCTS","Products & Solutions");
+          footer?.before(section);grid=section.querySelector(".cws-cms-grid");
+        }
+        products.forEach(item=>grid.insertAdjacentHTML("beforeend",card(item)));
+      }
+      addSection("cws-blog","LATEST UPDATES","News & Articles",blogs.slice(0,3));
+      addSection("cws-gallery","PROJECTS & MOMENTS","Photo Gallery",gallery.slice(0,6));
     }
     document.documentElement.dataset.cwsCmsLoaded="true";
   }).catch(error=>console.warn("CWS CMS:",error.message));
