@@ -25,8 +25,9 @@ Deno.serve(async (req) => {
       const bootstrapToken = String(body.bootstrap_token || "");
       const email = String(body.email || "").trim().toLowerCase();
       const displayName = String(body.display_name || "").trim();
-      if (!bootstrapToken || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName) {
-        return json({ error: "Enter the setup key, a valid email, and your name." }, 400);
+      const password = String(body.password || "");
+      if (!bootstrapToken || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName || password.length < 8) {
+        return json({ error: "Enter the setup key, a valid email, your name, and a password of at least 8 characters." }, 400);
       }
       const { data: userList, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1 });
       if (listError) return json({ error: listError.message }, 500);
@@ -37,21 +38,17 @@ Deno.serve(async (req) => {
         .eq("token", bootstrapToken).is("used_at", null).select("token").maybeSingle();
       if (tokenError || !consumed) return json({ error: "Setup key is invalid or has already been used." }, 403);
 
-      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-        data: { display_name: displayName },
-        redirectTo: "https://chauhan504-oss.github.io/chauhan-web-solutions/client-portal.html",
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        user_metadata: { display_name: displayName },
+        app_metadata: { role: "cws_admin" },
       });
-      if (inviteError || !invited.user) return json({ error: inviteError?.message || "Could not invite the administrator." }, 400);
-
-      const { data: updated, error: roleError } = await admin.auth.admin.updateUserById(invited.user.id, {
-        app_metadata: { ...(invited.user.app_metadata || {}), role: "cws_admin" },
-      });
-      if (roleError) return json({ error: "Invitation sent, but admin role setup failed: " + roleError.message }, 500);
+      if (createError || !created.user) return json({ error: createError?.message || "Could not create the administrator account." }, 400);
       const { error: profileError } = await admin.from("profiles").upsert({
-        user_id: invited.user.id, display_name: displayName, email,
+        user_id: created.user.id, display_name: displayName, email,
       }, { onConflict: "user_id" });
-      if (profileError) return json({ error: "Invitation sent, but profile setup failed: " + profileError.message }, 500);
-      return json({ message: "Master Admin invitation sent. Check your email and accept the invitation.", email: updated.user?.email || email }, 201);
+      if (profileError) return json({ error: "Admin account created, but profile setup failed: " + profileError.message }, 500);
+      return json({ message: "Master Admin account created. You can now sign in from Client Login.", email }, 201);
     }
 
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
