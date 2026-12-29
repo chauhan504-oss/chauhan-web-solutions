@@ -9,6 +9,7 @@ function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, (c) 
 async function loadDashboard() {
   const { data: { session }, error: sessionError } = await cwsClient.auth.getSession();
   if (sessionError || !session) { window.location.replace("client-portal.html"); return; }
+  if (session.user.app_metadata?.role === "cws_admin") { window.location.replace("master-admin.html"); return; }
   const user = session.user;
   const displayName = user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Client";
   $("user-name").textContent = displayName;
@@ -36,7 +37,10 @@ async function loadDashboard() {
     const status = site.status || "active";
     const domain = site.domain ? '<p>' + escapeHtml(site.domain) + '</p>' : '<p>Domain not connected yet</p>';
     const badge = status === "active" ? "ACTIVE" : status.toUpperCase();
-    return '<article class="site-card"><div class="site-main"><div class="site-icon">⌘</div><div><h3>' + escapeHtml(site.site_name) + '</h3>' + domain + '<span class="site-status">' + escapeHtml(badge) + '</span></div></div><div class="site-actions"><button class="btn btn-outline" type="button" disabled title="Editor is being built">EDITOR COMING SOON</button></div></article>';
+    const action = status === "active"
+      ? '<button class="btn btn-outline" type="button" disabled title="Editor is being built">EDITOR COMING SOON</button>'
+      : '<button class="btn btn-outline" type="button" disabled>ACCESS SUSPENDED</button>';
+    return '<article class="site-card"><div class="site-main"><div class="site-icon">⌘</div><div><h3>' + escapeHtml(site.site_name) + '</h3>' + domain + '<span class="site-status">' + escapeHtml(badge) + '</span></div></div><div class="site-actions">' + action + '</div></article>';
   }).join("");
 }
 $("logout").addEventListener("click", async () => { $("logout").disabled = true; const { error } = await cwsClient.auth.signOut(); if (error) { showDashboardNotice(error.message); $("logout").disabled = false; } else window.location.replace("client-portal.html"); });
