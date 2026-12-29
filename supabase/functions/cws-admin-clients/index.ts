@@ -18,7 +18,43 @@ const admin = createClient(supabaseUrl, serviceRoleKey, {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const body = req.method === "POST" || req.method === "PATCH" ? await req.json() : {};
+
+    // First-admin setup: one-time token, and only while the Auth project is empty.
+    if (req.method === "POST" && body.action === "bootstrap") {
+      const bootstrapToken = String(body.bootstrap_token || "");
+      const email = String(body.email || "").trim().toLowerCase();
+      const displayName = String(body.display_name || "").trim();
+      if (!bootstrapToken || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName) {
+        return json({ error: "Enter the setup key, a valid email, and your name." }, 400);
+      }
+      const { data: userList, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1 });
+      if (listError) return json({ error: listError.message }, 500);
+      if ((userList?.users || []).length > 0) return json({ error: "Initial admin setup is already closed." }, 403);
+
+      const { data: consumed, error: tokenError } = await admin.schema("cws_private")
+        .from("bootstrap_tokens").update({ used_at: new Date().toISOString() })
+        .eq("token", bootstrapToken).is("used_at", null).select("token").maybeSingle();
+      if (tokenError || !consumed) return json({ error: "Setup key is invalid or has already been used." }, 403);
+
+      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+        data: { display_name: displayName },
+        redirectTo: "https://chauhan504-oss.github.io/chauhan-web-solutions/client-portal.html",
+      });
+      if (inviteError || !invited.user) return json({ error: inviteError?.message || "Could not invite the administrator." }, 400);
+
+      const { data: updated, error: roleError } = await admin.auth.admin.updateUserById(invited.user.id, {
+        app_metadata: { ...(invited.user.app_metadata || {}), role: "cws_admin" },
+      });
+      if (roleError) return json({ error: "Invitation sent, but admin role setup failed: " + roleError.message }, 500);
+      const { error: profileError } = await admin.from("profiles").upsert({
+        user_id: invited.user.id, display_name: displayName, email,
+      }, { onConflict: "user_id" });
+      if (profileError) return json({ error: "Invitation sent, but profile setup failed: " + profileError.message }, 500);
+      return json({ message: "Master Admin invitation sent. Check your email and accept the invitation.", email: updated.user?.email || email }, 201);
+    }
+
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Authentication required." }, 401);
     const { data: { user }, error: authError } = await admin.auth.getUser(token);
     if (authError || !user) return json({ error: "Invalid or expired session." }, 401);
@@ -34,7 +70,6 @@ Deno.serve(async (req) => {
     }
 
     if (req.method === "POST") {
-      const body = await req.json();
       const siteName = String(body.site_name || "").trim();
       const domain = String(body.domain || "").trim() || null;
       if (!siteName) return json({ error: "Website name is required." }, 400);
@@ -43,7 +78,7 @@ Deno.serve(async (req) => {
       if (body.action === "invite") {
         const email = String(body.email || "").trim().toLowerCase();
         const displayName = String(body.display_name || "").trim();
-        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid client email." }, 400);
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid client email." }, 400);
         if (!displayName) return json({ error: "Client name is required." }, 400);
         const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
           data: { display_name: displayName },
@@ -85,6 +120,7 @@ Deno.serve(async (req) => {
       if (error) return json({ error: error.message }, 400);
       return json({ site, message: "Website status updated." });
     }
+
     return json({ error: "Method not allowed." }, 405);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Unexpected server error." }, 500);
