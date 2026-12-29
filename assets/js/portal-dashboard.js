@@ -48,7 +48,8 @@ $("refresh").addEventListener("click", loadDashboard);
 $("password-reset").addEventListener("click", async () => {
   const { data: { user } } = await cwsClient.auth.getUser();
   if (!user?.email) { showDashboardNotice("Could not identify your account email."); return; }
-  const { error } = await cwsClient.auth.resetPasswordForEmail(user.email, {redirectTo:window.location.origin + "/client-portal.html"});
+  const portalPath = window.location.pathname.replace(/[^/]*$/, "client-portal.html");
+  const { error } = await cwsClient.auth.resetPasswordForEmail(user.email, {redirectTo:window.location.origin + portalPath});
   if (error) showDashboardNotice(error.message); else showDashboardNotice("If your account is eligible, a password reset link has been sent to " + user.email + ".");
 });
 cwsClient.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_OUT" || !session) window.location.replace("client-portal.html"); });
