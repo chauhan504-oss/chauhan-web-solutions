@@ -17,10 +17,12 @@ function friendlyError(error) {
   if (/too many requests/i.test(message)) return "Too many attempts. Please wait a little and try again.";
   return message;
 }
-
+function routeForUser(user) {
+  return user?.app_metadata?.role === "cws_admin" ? "master-admin.html" : "portal-dashboard.html";
+}
 (async function checkSession() {
   const { data: { session } } = await cwsClient.auth.getSession();
-  if (session) window.location.replace("portal-dashboard.html");
+  if (session) window.location.replace(routeForUser(session.user));
 })();
 
 loginForm?.addEventListener("submit", async (event) => {
@@ -30,14 +32,14 @@ loginForm?.addEventListener("submit", async (event) => {
   notice.className = "notice";
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-  const { error } = await cwsClient.auth.signInWithPassword({ email, password });
+  const { data, error } = await cwsClient.auth.signInWithPassword({ email, password });
   if (error) {
     showNotice(friendlyError(error));
     loginButton.disabled = false;
     loginButton.innerHTML = "SIGN IN TO YOUR PORTAL&nbsp; →";
     return;
   }
-  window.location.replace("portal-dashboard.html");
+  window.location.replace(routeForUser(data.user));
 });
 
 document.getElementById("forgot-password")?.addEventListener("click", async () => {
@@ -48,7 +50,7 @@ document.getElementById("forgot-password")?.addEventListener("click", async () =
     return;
   }
   const { error } = await cwsClient.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + "/client-portal.html"
+    redirectTo: window.location.origin + window.location.pathname.replace(/[^/]*$/, "") + "client-portal.html"
   });
   if (error) showNotice(friendlyError(error));
   else showNotice("If an account exists for this email, a password reset link has been sent.", "success");
