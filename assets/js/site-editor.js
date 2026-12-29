@@ -79,20 +79,47 @@ async function uploadImage(input){
 }
 async function saveAll(publish=false){
  if(!selectedSite){notice("Select a website first.","error");return;}
- const save=el("save-all"),pub=el("publish-all");save.disabled=true;pub.disabled=true;
+ if(!sections.length){notice("Add at least one content section before saving or publishing.","error");return;}
+ const save=el("save-all"),pub=el("publish-all"),add=el("add-section");
+ save.disabled=true;pub.disabled=true;add.disabled=true;
+ el("sections").querySelectorAll("input,textarea,button").forEach(node=>node.disabled=true);
+ const snapshots=sections.map(s=>({id:s.id,section_key:s.section_key,draft_content:JSON.parse(JSON.stringify(s.draft_content||{}))}));
+ let completed=0;
  try{
-  for(const s of sections){
-   const payload={draft_content:s.draft_content,updated_by:currentUser.id};
-   if(publish)payload.published_content=s.draft_content;
-   const {data,error}=await db.from("site_content").update(payload).eq("id",s.id).select("id,draft_content,published_content,updated_at").single();
-   if(error)throw error;
-   Object.assign(s,data);
+  for(const snapshot of snapshots){
+   const payload={draft_content:snapshot.draft_content,updated_by:currentUser.id};
+   if(publish)payload.published_content=snapshot.draft_content;
+   const {data,error}=await db.from("site_content").update(payload)
+    .eq("id",snapshot.id).eq("site_id",selectedSite.id)
+    .select("id,draft_content,published_content,updated_at").single();
+   if(error)throw new Error("Section “"+snapshot.section_key+"”: "+error.message);
+   const live=sections.find(s=>s.id===snapshot.id);
+   if(live)Object.assign(live,data);
+   completed++;
   }
-  await db.from("activity_logs").insert({site_id:selectedSite.id,actor_id:currentUser.id,action:publish?"publish_content":"save_draft",entity_type:"website_content",details:{section_count:sections.length}});
+  const {error:logError}=await db.from("activity_logs").insert({
+   site_id:selectedSite.id,actor_id:currentUser.id,
+   action:publish?"publish_content":"save_draft",
+   entity_type:"website_content",
+   details:{section_count:completed}
+  });
   el("draft-status").textContent=publish?"PUBLISHED":"DRAFT SAVED";
-  notice(publish?"Changes published to the CWS content feed. Your website will show them once its CWS content connector is installed.":"Draft saved successfully. You can publish it when ready.","success");
- }catch(error){notice("Could not save content: "+(error.message||"Unknown error"),"error");}
- finally{save.disabled=false;pub.disabled=false;}
+  notice(publish
+   ?"All "+completed+" section(s) published. The connected website will display the new content when its page loads."
+   :"All "+completed+" section(s) saved as draft. Publish when you are ready."
+   ,"success");
+  if(logError)console.warn("CWS activity log could not be saved:",logError.message);
+ }catch(error){
+  const detail=completed
+   ?completed+" section(s) were saved before the error. Review the sections and try again. "
+   :"";
+  notice(detail+"Could not "+(publish?"publish":"save")+" all content: "+(error.message||"Unknown error"),"error");
+  el("draft-status").textContent=completed?"PARTIAL SAVE":"UNSAVED CHANGES";
+ }
+ finally{
+  save.disabled=false;pub.disabled=false;add.disabled=false;
+  el("sections").querySelectorAll("input,textarea,button").forEach(node=>node.disabled=false);
+ }
 }
 async function init(){
  const {data:{session},error}=await db.auth.getSession();
