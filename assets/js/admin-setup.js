@@ -22,7 +22,7 @@ form.addEventListener("submit", async (event) => {
     notice.textContent = data?.error || error.message || "Could not complete setup.";
     notice.className = "notice error";
     button.disabled = false;
-    button.textContent = "SEND MASTER ADMIN INVITATION →";
+    button.textContent = "SEND ADMIN INVITATION →";
     return;
   }
   notice.textContent = (data.message || "Invitation sent.") + " After accepting it, return to Client Login. Use Forgot password to set a password if needed.";
