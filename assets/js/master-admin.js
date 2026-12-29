@@ -133,6 +133,16 @@ $("client-form").addEventListener("submit", async (event) => {
     $("client-mode").dispatchEvent(new Event("change"));
   }
 });
+$("copy-reset-link").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("reset-link").value);
+    notice("Reset link copied. Send it privately to the client.", "success");
+  } catch {
+    $("reset-link").focus();
+    $("reset-link").select();
+    notice("Select and copy the reset link manually.", "success");
+  }
+});
 $("refresh").addEventListener("click", loadAdmin);
 $("logout").addEventListener("click", async () => {
   await cwsAdminClient.auth.signOut();
