@@ -53,6 +53,21 @@ Deno.serve(async (req) => {
       return json({ message: "Master Admin invitation sent. Check your email and accept the invitation.", email: updated.user?.email || email }, 201);
     }
 
+    // Public website feed: return published content only; never expose drafts or client records.
+    if (req.method === "GET") {
+      const publicSiteId = new URL(req.url).searchParams.get("site_id");
+      if (publicSiteId) {
+        const { data: site, error: siteError } = await admin.from("client_sites")
+          .select("id,status").eq("id", publicSiteId).eq("status", "active").maybeSingle();
+        if (siteError) return json({ error: siteError.message }, 500);
+        if (!site) return json({ error: "Published website not found." }, 404);
+        const { data: content, error: contentError } = await admin.from("site_content")
+          .select("section_key,published_content").eq("site_id", publicSiteId).not("published_content", "is", null);
+        if (contentError) return json({ error: contentError.message }, 500);
+        return json({ site_id: site.id, sections: content || [] });
+      }
+    }
+
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Authentication required." }, 401);
     const { data: { user }, error: authError } = await admin.auth.getUser(token);
