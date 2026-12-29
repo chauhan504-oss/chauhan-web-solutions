@@ -77,7 +77,6 @@ Deno.serve(async (req) => {
     }
 
     if (req.method === "PATCH") {
-      const body = await req.json();
       const siteId = String(body.site_id || "").trim();
       const status = String(body.status || "");
       if (!siteId || !["active", "suspended", "pending"].includes(status)) return json({ error: "Invalid website status update." }, 400);
