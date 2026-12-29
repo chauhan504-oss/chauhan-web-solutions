@@ -43,7 +43,7 @@
     editingId=id;uploadedImage=item.image_url||"";
     $("cms-title").value=item.title||"";$("cms-slug").value=item.slug||"";
     $("cms-summary").value=item.summary||"";$("cms-body").value=item.body||"";
-    $("cms-price").value=item.price??"";$("cms-status").value=item.status||"draft";
+    $("cms-price").value=item.price??"";$("cms-status-alt").value=item.status||"draft";
     $("cms-image-preview").src=uploadedImage;$("cms-image-preview").hidden=!uploadedImage;
     $("cms-form-title").textContent="Edit "+activeType;$("cms-save").textContent="UPDATE ITEM";
     $("cms-form").scrollIntoView({behavior:"smooth",block:"center"});
@@ -69,7 +69,7 @@
     if(!title||!slug){setNotice("Enter a title. A valid URL slug is required.","error");return;}
     const price=activeType==="product"&&$("cms-price").value!==""?Number($("cms-price").value):null;
     if(price!==null&&(!Number.isFinite(price)||price<0)){setNotice("Enter a valid product price.","error");return;}
-    const payload={site_id:selectedSite(),item_type:activeType,title,slug,summary:$("cms-summary").value.trim(),body:activeType==="gallery"?"":$("cms-body").value.trim(),image_url:uploadedImage,price,status:$("cms-status").value,created_by:user.id};
+    const payload={site_id:selectedSite(),item_type:activeType,title,slug,summary:$("cms-summary").value.trim(),body:activeType==="gallery"?"":$("cms-body").value.trim(),image_url:uploadedImage,price,status:$("cms-status-alt").value,created_by:user.id};
     const button=$("cms-save");button.disabled=true;
     let result;
     if(editingId) result=await db.from("site_items").update(payload).eq("id",editingId).eq("site_id",selectedSite()).select().single();
