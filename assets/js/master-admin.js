@@ -145,8 +145,18 @@ $("copy-reset-link").addEventListener("click", async () => {
 });
 $("refresh").addEventListener("click", loadAdmin);
 $("logout").addEventListener("click", async () => {
-  await cwsAdminClient.auth.signOut();
-  window.location.replace("client-portal.html");
+  const button = $("logout");
+  button.disabled = true;
+  button.textContent = "SIGNING OUT…";
+  try {
+    const { error } = await cwsAdminClient.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    window.location.replace("client-portal.html?signedout=1");
+  } catch (error) {
+    notice("Sign out failed. Please try again. " + (error.message || ""));
+    button.disabled = false;
+    button.textContent = "SIGN OUT";
+  }
 });
 cwsAdminClient.auth.onAuthStateChange((event) => {
   if (event === "SIGNED_OUT") window.location.replace("client-portal.html");
