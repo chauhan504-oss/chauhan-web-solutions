@@ -1,0 +1,51 @@
+/* CWS Client Dashboard */
+const CWS_SUPABASE_URL = "https://bqyjqsweuybhktznftpi.supabase.co";
+const CWS_SUPABASE_KEY = "sb_publishable_BJtcd_AAzLwznixndZnjnA_v3YOXvvi";
+const cwsClient = window.supabase.createClient(CWS_SUPABASE_URL, CWS_SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+function showDashboardNotice(message) { $("dashboard-notice").textContent = message; $("dashboard-notice").style.display = "block"; }
+function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+async function loadDashboard() {
+  const { data: { session }, error: sessionError } = await cwsClient.auth.getSession();
+  if (sessionError || !session) { window.location.replace("client-portal.html"); return; }
+  const user = session.user;
+  const displayName = user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Client";
+  $("user-name").textContent = displayName;
+  $("user-email").textContent = user.email || "";
+  $("welcome-title").textContent = "Welcome, " + displayName + ".";
+  $("avatar").textContent = displayName.trim().charAt(0).toUpperCase();
+
+  const { data: sites, error } = await cwsClient.from("client_sites").select("id,site_name,domain,status,created_at").order("created_at", {ascending:false});
+  if (error) {
+    $("sites-list").innerHTML = '<div class="empty"><b>Your workspace is ready.</b>Website details could not be loaded. Please refresh or contact support.</div>';
+    showDashboardNotice("Could not load website information: " + error.message);
+    $("site-count").textContent = "—"; $("content-count").textContent = "—"; return;
+  }
+  $("site-count").textContent = sites.length;
+  $("site-summary").textContent = sites.length + (sites.length === 1 ? " connected project" : " connected projects");
+  if (!sites.length) {
+    $("content-count").textContent = "0";
+    $("sites-list").innerHTML = '<div class="empty"><b>No website connected yet.</b>Your website will appear here once Chauhan Web Solutions connects it to your account.</div>';
+    return;
+  }
+  const ids = sites.map(site => site.id);
+  const { data: sections, error: sectionError } = await cwsClient.from("site_content").select("id,site_id").in("site_id", ids);
+  $("content-count").textContent = sectionError ? "—" : sections.length;
+  $("sites-list").innerHTML = sites.map(site => {
+    const status = site.status || "active";
+    const domain = site.domain ? '<p>' + escapeHtml(site.domain) + '</p>' : '<p>Domain not connected yet</p>';
+    const badge = status === "active" ? "ACTIVE" : status.toUpperCase();
+    return '<article class="site-card"><div class="site-main"><div class="site-icon">⌘</div><div><h3>' + escapeHtml(site.site_name) + '</h3>' + domain + '<span class="site-status">' + escapeHtml(badge) + '</span></div></div><div class="site-actions"><button class="btn btn-outline" type="button" disabled title="Editor is being built">EDITOR COMING SOON</button></div></article>';
+  }).join("");
+}
+$("logout").addEventListener("click", async () => { $("logout").disabled = true; const { error } = await cwsClient.auth.signOut(); if (error) { showDashboardNotice(error.message); $("logout").disabled = false; } else window.location.replace("client-portal.html"); });
+$("refresh").addEventListener("click", loadDashboard);
+$("password-reset").addEventListener("click", async () => {
+  const { data: { user } } = await cwsClient.auth.getUser();
+  if (!user?.email) { showDashboardNotice("Could not identify your account email."); return; }
+  const { error } = await cwsClient.auth.resetPasswordForEmail(user.email, {redirectTo:window.location.origin + "/client-portal.html"});
+  if (error) showDashboardNotice(error.message); else showDashboardNotice("If your account is eligible, a password reset link has been sent to " + user.email + ".");
+});
+cwsClient.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_OUT" || !session) window.location.replace("client-portal.html"); });
+loadDashboard();
