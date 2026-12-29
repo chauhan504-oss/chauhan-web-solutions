@@ -60,8 +60,30 @@ function renderClients() {
       const email = client.email || "";
       const status = site.status || "active";
       const next = status === "active" ? "suspended" : "active";
-      return '<tr><td><span class="client-name">' + escapeHtml(name) + '</span><span class="client-email">' + escapeHtml(email) + '</span></td><td><span class="client-name">' + escapeHtml(site.site_name) + '</span><span class="domain">' + escapeHtml(site.domain || "Domain not connected") + '</span></td><td><span class="status ' + escapeHtml(status) + '">' + escapeHtml(status.toUpperCase()) + '</span></td><td><button class="small-btn" data-site="' + escapeHtml(site.id) + '" data-status="' + next + '">' + (next === "active" ? "ACTIVATE" : "SUSPEND") + '</button></td></tr>';
+      return '<tr><td><span class="client-name">' + escapeHtml(name) + '</span><span class="client-email">' + escapeHtml(email) + '</span></td><td><span class="client-name">' + escapeHtml(site.site_name) + '</span><span class="domain">' + escapeHtml(site.domain || "Domain not connected") + '</span></td><td><span class="status ' + escapeHtml(status) + '">' + escapeHtml(status.toUpperCase()) + '</span></td><td><button class="small-btn" data-reset-email="' + escapeHtml(email) + '">RESET PASSWORD</button> <button class="small-btn" data-site="' + escapeHtml(site.id) + '" data-status="' + next + '">' + (next === "active" ? "ACTIVATE" : "SUSPEND") + '</button></td></tr>';
     }).join("") + '</tbody></table></div>';
+  $("sites-container").querySelectorAll("[data-reset-email]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const email = button.dataset.resetEmail;
+      if (!email) return notice("This client has no email address on file.");
+      if (!window.confirm("Generate a one-time password reset link for " + email + "?")) return;
+      button.disabled = true;
+      button.textContent = "GENERATING…";
+      try {
+        const result = await adminRequest("POST", { action: "generate_password_reset", email });
+        $("reset-email").textContent = "Account: " + email;
+        $("reset-link").value = result.action_link;
+        $("reset-panel").hidden = false;
+        $("reset-panel").scrollIntoView({ behavior: "smooth", block: "center" });
+        notice("Secure reset link generated. Copy it and send it privately to the account owner.", "success");
+      } catch (error) {
+        notice(error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = "RESET PASSWORD";
+      }
+    });
+  });
   $("sites-container").querySelectorAll("[data-site]").forEach((button) => {
     button.addEventListener("click", async () => {
       button.disabled = true;
