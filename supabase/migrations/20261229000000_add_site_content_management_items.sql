@@ -32,6 +32,6 @@ using (exists (select 1 from public.client_sites s where s.id = site_items.site_
 with check (exists (select 1 from public.client_sites s where s.id = site_items.site_id and (s.owner_id = (select auth.uid()) or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'cws_admin')));
 create policy "Site owners and admins delete site items" on public.site_items for delete to authenticated
 using (exists (select 1 from public.client_sites s where s.id = site_items.site_id and (s.owner_id = (select auth.uid()) or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'cws_admin')));
-create or replace function public.set_site_items_updated_at() returns trigger language plpgsql as $$
-begin new.updated_at = now(); return new; end; $$;
+create or replace function public.set_site_items_updated_at() returns trigger language plpgsql set search_path = pg_catalog as $
+begin new.updated_at = pg_catalog.now(); return new; end; $;
 create trigger set_site_items_updated_at before update on public.site_items for each row execute function public.set_site_items_updated_at();
