@@ -74,6 +74,25 @@ Deno.serve(async (req) => {
     if (authError || !user) return json({ error: "Invalid or expired session." }, 401);
     if (user.app_metadata?.role !== "cws_admin") return json({ error: "Admin access only." }, 403);
 
+    // Generate a one-time recovery link only after the caller has passed the admin role check.
+    if (req.method === "POST" && body.action === "generate_password_reset") {
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return json({ error: "A valid client email is required." }, 400);
+      }
+      const { data: generated, error: linkError } = await admin.auth.admin.generateLink({
+        type: "recovery",
+        email,
+        options: {
+          redirectTo: "https://chauhan504-oss.github.io/chauhan-web-solutions/reset-password.html",
+        },
+      });
+      if (linkError || !generated?.properties?.action_link) {
+        return json({ error: linkError?.message || "Could not generate a password reset link." }, 400);
+      }
+      return json({ message: "One-time password reset link generated.", email, action_link: generated.properties.action_link });
+    }
+
     if (req.method === "GET") {
       const [{ data: sites, error: sitesError }, { data: clients, error: clientsError }] = await Promise.all([
         admin.from("client_sites").select("id,owner_id,site_name,domain,status,created_at").order("created_at", { ascending: false }),
