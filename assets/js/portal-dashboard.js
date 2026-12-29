@@ -43,7 +43,20 @@ async function loadDashboard() {
     return '<article class="site-card"><div class="site-main"><div class="site-icon">⌘</div><div><h3>' + escapeHtml(site.site_name) + '</h3>' + domain + '<span class="site-status">' + escapeHtml(badge) + '</span></div></div><div class="site-actions">' + action + '</div></article>';
   }).join("");
 }
-$("logout").addEventListener("click", async () => { $("logout").disabled = true; const { error } = await cwsClient.auth.signOut(); if (error) { showDashboardNotice(error.message); $("logout").disabled = false; } else window.location.replace("client-portal.html"); });
+$("logout").addEventListener("click", async () => {
+  const button = $("logout");
+  button.disabled = true;
+  button.textContent = "SIGNING OUT…";
+  try {
+    const { error } = await cwsClient.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    window.location.replace("client-portal.html?signedout=1");
+  } catch (error) {
+    showDashboardNotice("Sign out failed. Please try again. " + (error.message || ""));
+    button.disabled = false;
+    button.textContent = "SIGN OUT ↗";
+  }
+});
 $("refresh").addEventListener("click", loadDashboard);
 $("password-reset").addEventListener("click", async () => {
   const { data: { user } } = await cwsClient.auth.getUser();
