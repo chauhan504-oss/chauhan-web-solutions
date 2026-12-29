@@ -29,7 +29,7 @@ create policy "Site owners and admins insert site items" on public.site_items fo
 with check (created_by = (select auth.uid()) and exists (select 1 from public.client_sites s where s.id = site_items.site_id and (s.owner_id = (select auth.uid()) or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'cws_admin')));
 create policy "Site owners and admins update site items" on public.site_items for update to authenticated
 using (exists (select 1 from public.client_sites s where s.id = site_items.site_id and (s.owner_id = (select auth.uid()) or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'cws_admin')))
-with check (exists (select 1 from public.client_sites s where s.id = site_items.site_id and (s.owner_id = (select auth.uid()) or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'cws_admin')));
+with check (created_by = (select auth.uid()) and exists (select 1 from public.client_sites s where s.id = site_items.site_id and (s.owner_id = (select auth.uid()) or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'cws_admin')));
 create policy "Site owners and admins delete site items" on public.site_items for delete to authenticated
 using (exists (select 1 from public.client_sites s where s.id = site_items.site_id and (s.owner_id = (select auth.uid()) or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'cws_admin')));
 create or replace function public.set_site_items_updated_at() returns trigger language plpgsql set search_path = pg_catalog as $
