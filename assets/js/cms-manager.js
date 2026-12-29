@@ -14,7 +14,7 @@
   };
   const typeLabel = t => t==="blog"?"Blog posts":t==="product"?"Products":"Gallery photos";
   function setType(type) {
-    activeType=type; editingId=null; uploadedImage="";
+    activeType=type; editingId=null; uploadedImage=""; $("cms-slug").dataset.touched="";
     document.querySelectorAll("[data-cms-tab]").forEach(b=>b.classList.toggle("active",b.dataset.cmsTab===type));
     $("cms-type-label").textContent=typeLabel(type);
     $("cms-price-row").hidden=type!=="product";
@@ -77,7 +77,7 @@
     button.disabled=false;
     if(result.error){setNotice("Could not save item: "+result.error.message,"error");return;}
     setNotice((editingId?"Item updated.":"Item added.")+(payload.status==="published"?" It is published to the connected website.":" Saved as draft."),"success");
-    editingId=null;uploadedImage="";$("cms-form").reset();$("cms-image-preview").hidden=true;
+    editingId=null;uploadedImage="";$("cms-form").reset();$("cms-slug").dataset.touched="";$("cms-image-preview").hidden=true;
     $("cms-form-title").textContent="Add "+(activeType==="blog"?"blog post":activeType==="product"?"product":"gallery photo");$("cms-save").textContent="SAVE ITEM";
     await loadItems();
   }
@@ -91,7 +91,7 @@
   $("cms-upload").addEventListener("change",e=>uploadImage(e.target.files?.[0]));
   $("cms-title").addEventListener("input",()=>{if(!$("cms-slug").dataset.touched)$("cms-slug").value=slugify($("cms-title").value);});
   $("cms-slug").addEventListener("input",()=>{$("cms-slug").dataset.touched="1";});
-  $("cms-cancel").addEventListener("click",()=>{editingId=null;uploadedImage="";$("cms-form").reset();$("cms-image-preview").hidden=true;$("cms-form-title").textContent="Add "+(activeType==="blog"?"blog post":activeType==="product"?"product":"gallery photo");$("cms-save").textContent="SAVE ITEM";});
+  $("cms-cancel").addEventListener("click",()=>{editingId=null;uploadedImage="";$("cms-form").reset();$("cms-slug").dataset.touched="";$("cms-image-preview").hidden=true;$("cms-form-title").textContent="Add "+(activeType==="blog"?"blog post":activeType==="product"?"product":"gallery photo");$("cms-save").textContent="SAVE ITEM";});
   document.querySelectorAll("[data-cms-tab]").forEach(b=>b.addEventListener("click",()=>setType(b.dataset.cmsTab)));
   $("site-select").addEventListener("change",()=>loadItems());
   (async()=>{const {data:{session},error}=await db.auth.getSession();if(error||!session)return;user=session.user;setType("blog");})();
