@@ -38,7 +38,7 @@ async function loadDashboard() {
     const domain = site.domain ? '<p>' + escapeHtml(site.domain) + '</p>' : '<p>Domain not connected yet</p>';
     const badge = status === "active" ? "ACTIVE" : status.toUpperCase();
     const action = status === "active"
-      ? '<button class="btn btn-outline" type="button" disabled title="Editor is being built">EDITOR COMING SOON</button>'
+      ? '<a class="btn btn-outline" href="site-editor.html?id=' + encodeURIComponent(site.id) + '" style="text-decoration:none;display:inline-block">EDIT WEBSITE ↗</a>'
       : '<button class="btn btn-outline" type="button" disabled>ACCESS SUSPENDED</button>';
     return '<article class="site-card"><div class="site-main"><div class="site-icon">⌘</div><div><h3>' + escapeHtml(site.site_name) + '</h3>' + domain + '<span class="site-status">' + escapeHtml(badge) + '</span></div></div><div class="site-actions">' + action + '</div></article>';
   }).join("");
