@@ -9,14 +9,14 @@ function notice(msg,type="info"){el("notice").textContent=msg;el("notice").class
 function keyLabel(k){return String(k).replace(/[_-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());}
 function renderPreview(){
  const box=el("preview"); if(!sections.length){box.innerHTML="<h4>Your content preview</h4><p>Add a section and fields to see your changes here.</p>";return;}
- box.innerHTML=sections.map(s=>{const d=s.draft_content||{};const vals=Object.entries(d).filter(([k,v])=>typeof v==="string" && v.trim() && !/(image|photo|logo|banner|url)$/i.test(k)).slice(0,2);return '<div style="padding:8px 0;border-bottom:1px solid #e7ebf2"><h4>'+esc(keyLabel(s.section_key))+'</h4>'+vals.map(([k,v])=>'<p><b>'+esc(keyLabel(k))+':</b> '+esc(v)+'</p>').join("")+'</div>';}).join("");
+ box.innerHTML=sections.map(s=>{const d=s.draft_content||{};const vals=Object.entries(d).filter(([k,v])=>typeof v==="string" && v.trim() && !/(image|photo|logo|banner)/i.test(k)).slice(0,2);return '<div style="padding:8px 0;border-bottom:1px solid #e7ebf2"><h4>'+esc(keyLabel(s.section_key))+'</h4>'+vals.map(([k,v])=>'<p><b>'+esc(keyLabel(k))+':</b> '+esc(v)+'</p>').join("")+'</div>';}).join("");
 }
 function renderSections(){
  const host=el("sections");el("section-count").textContent=sections.length+" section"+(sections.length===1?"":"s");
  if(!sections.length){host.innerHTML='<div class="empty"><b>No content sections yet.</b>Use “Add Section” to start adding editable content for this website.</div>';renderPreview();return;}
  host.innerHTML=sections.map((s,i)=>{
   const fields=Object.entries(s.draft_content||{}).map(([k,v])=>{
-   const isImage=/(image|photo|logo|banner|url)$/i.test(k);
+   const isImage=/(image|photo|logo|banner)/i.test(k);
    const control=String(v??"").length>110||/(description|content|body|text|paragraph)$/i.test(k)
     ? '<textarea data-field="'+esc(k)+'">'+esc(v)+'</textarea>'
     : '<input data-field="'+esc(k)+'" value="'+esc(v)+'">';
