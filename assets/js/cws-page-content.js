@@ -1,6 +1,5 @@
 /* Published page-level content connector for CWS client websites.
-   Reads only published rows. Bind any element with:
-   data-cws-section="homepage" data-cws-field="hero_description"
+   Reads only published rows. Bind elements with data-cws-section and data-cws-field.
 */
 (() => {
   "use strict";
@@ -9,13 +8,13 @@
   const SITE_ID = "b50a65d2-4eb0-4f8b-b43e-f9d198ad0f43";
   const page = (location.pathname.split("/").pop() || "index.html").replace(/\.html?$/i, "").toLowerCase();
   const sectionKey = page === "index" || !page ? "homepage" : page;
-  const safeUrl = value => {
+  const safeUrl = (value, protocols = ["http:", "https:"]) => {
     try {
       const url = new URL(String(value || ""), location.href);
-      return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+      return protocols.includes(url.protocol) ? url.href : "";
     } catch { return ""; }
   };
-  const safeLink = value => {\n    try { const url = new URL(String(value || ""), location.href); return ["http:", "https:", "mailto:", "tel:"].includes(url.protocol) ? url.href : ""; } catch { return ""; }\n  };\n  const setText = (selectors, value) => {
+  const setText = (selectors, value) => {
     if (typeof value !== "string" || !value.trim()) return;
     for (const selector of selectors) {
       const node = document.querySelector(selector);
@@ -29,21 +28,23 @@
       const node = document.querySelector(selector);
       if (!node) continue;
       if (node instanceof HTMLImageElement) node.src = url;
-      else node.style.backgroundImage = 'url("' + url.replace(/["\\\\]/g, "\\\\$&") + '")';
+      else node.style.backgroundImage = 'url("' + url.replace(/["\\]/g, "\\$&") + '")';
       return;
     }
   };
   function applyBoundFields(section, content) {
-    const escapedSection = CSS.escape(section);
     for (const [field, value] of Object.entries(content || {})) {
       if (typeof value !== "string" || !value.trim()) continue;
-      const nodes = document.querySelectorAll('[data-cws-section="' + escapedSection + '"][data-cws-field="' + CSS.escape(field) + '"]');
-      nodes.forEach(node => {
+      const selector = '[data-cws-section="' + CSS.escape(section) + '"][data-cws-field="' + CSS.escape(field) + '"]';
+      document.querySelectorAll(selector).forEach(node => {
         if (/(image|photo|logo|banner)/i.test(field)) {
           const url = safeUrl(value);
           if (!url) return;
           if (node instanceof HTMLImageElement) node.src = url;
-          else node.style.backgroundImage = 'url("' + url.replace(/["\\\\]/g, "\\\\$&") + '")';
+          else node.style.backgroundImage = 'url("' + url.replace(/["\\]/g, "\\$&") + '")';
+        } else if (field === "button_url" && node instanceof HTMLAnchorElement) {
+          const link = safeUrl(value, ["http:", "https:", "mailto:", "tel:"]);
+          if (link) node.href = link;
         } else {
           node.textContent = value;
         }
@@ -69,7 +70,7 @@
       setText(["main section p:nth-of-type(2)"], c.description_2);
       setText(["main .btn", "main a.btn", "main button.btn"], c.button_text);
       const button = document.querySelector("main a.btn, main .btn");
-      const buttonUrl = safeLink(c.button_url);
+      const buttonUrl = safeUrl(c.button_url, ["http:", "https:", "mailto:", "tel:"]);
       if (button && buttonUrl && button.tagName === "A") button.href = buttonUrl;
       setImage(["main .hero img", "main .page-hero img", "main > section:first-of-type img", "main img"], c.image_url ?? c.hero_image);
       const phone = c.phone ?? c.header_phone;
