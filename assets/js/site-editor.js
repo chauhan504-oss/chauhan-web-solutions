@@ -7,6 +7,27 @@ let currentUser=null,sites=[],sections=[],selectedSite=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function notice(msg,type="info"){el("notice").textContent=msg;el("notice").className="notice "+type;}
 function keyLabel(k){return String(k).replace(/[_-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());}
+const FIELD_SCHEMAS={
+ homepage:[["hero_title","Hero Title"],["hero_subtitle","Hero Subtitle"],["hero_description","Hero Description"],["hero_image","Hero Image"],["header_phone","Header Phone"],["header_email","Header Email"],["cta_button_text","Main Button Text"],["cta_button_url","Main Button URL"]],
+ about:[["title","About Title"],["subtitle","Subtitle"],["heading_2","Section Heading"],["description","About Description"],["description_2","Additional Description"],["image_url","About Image"],["button_text","Button Text"],["button_url","Button URL"]],
+ contact:[["title","Contact Title"],["subtitle","Subtitle"],["description","Contact Introduction"],["email","Email Address"],["phone","Phone Number"],["address","Office Address"],["map_url","Google Maps URL"],["button_text","Button Text"],["button_url","Button URL"]],
+ services:[["title","Services Title"],["subtitle","Subtitle"],["description","Services Introduction"],["heading_2","Section Heading"],["description_2","Additional Details"],["image_url","Services Image"]],
+ gallery:[["title","Gallery Title"],["subtitle","Subtitle"],["description","Gallery Introduction"]],
+ blog:[["title","Blog Page Title"],["subtitle","Subtitle"],["description","Blog Introduction"]],
+ product:[["title","Product Title"],["subtitle","Product Subtitle"],["description","Product Description"],["description_2","Additional Details"],["image_url","Product Image"],["button_text","Button Text"],["button_url","Button URL"]],
+};
+const PRODUCT_SECTIONS=new Set(["banana-ripening","cold-storage","commercial-freezer","humidifier","mortuary-cabinet","refrigeration-units","water-cooling"]);
+const BLOG_SECTIONS=new Set(["blog-choose-right-cold-storage","blog-climate-control-mastery","blog-efficiency-unveiled","blog-preserving-perfection","blog-refrigeration-components","blog-water-cooling-innovation"]);
+function schemaFor(key){
+ if(key==="homepage")return FIELD_SCHEMAS.homepage;
+ if(key==="about")return FIELD_SCHEMAS.about;
+ if(key==="contact")return FIELD_SCHEMAS.contact;
+ if(key==="services")return FIELD_SCHEMAS.services;
+ if(key==="gallery")return FIELD_SCHEMAS.gallery;
+ if(key==="blog"||BLOG_SECTIONS.has(key))return key==="blog"?FIELD_SCHEMAS.blog:[["title","Article Title"],["subtitle","Article Subtitle"],["description","Article Summary"],["description_2","Full Article Content"],["image_url","Featured Image"]];
+ if(PRODUCT_SECTIONS.has(key))return FIELD_SCHEMAS.product;
+ return [["title","Page Title"],["subtitle","Subtitle"],["heading_2","Section Heading"],["description","Page Description"],["description_2","Additional Details"],["image_url","Page Image"],["button_text","Button Text"],["button_url","Button URL"],["phone","Phone Number"],["email","Email Address"],["address","Address"],["footer_description","Footer Description"]];
+}
 function renderPreview(){
  const box=el("preview"); if(!sections.length){box.innerHTML="<h4>Your content preview</h4><p>Add a section and fields to see your changes here.</p>";return;}
  box.innerHTML=sections.map(s=>{const d=s.draft_content||{};const vals=Object.entries(d).filter(([k,v])=>typeof v==="string" && v.trim() && !/(image|photo|logo|banner)/i.test(k)).slice(0,2);return '<div style="padding:8px 0;border-bottom:1px solid #e7ebf2"><h4>'+esc(keyLabel(s.section_key))+'</h4>'+vals.map(([k,v])=>'<p><b>'+esc(keyLabel(k))+':</b> '+esc(v)+'</p>').join("")+'</div>';}).join("");
@@ -15,15 +36,18 @@ function renderSections(){
  const host=el("sections");el("section-count").textContent=sections.length+" section"+(sections.length===1?"":"s");
  if(!sections.length){host.innerHTML='<div class="empty"><b>No content sections yet.</b>Use “Add Section” to start adding editable content for this website.</div>';renderPreview();return;}
  host.innerHTML=sections.map((s,i)=>{
-  const fields=Object.entries(s.draft_content||{}).map(([k,v])=>{
-   const isImage=/(image|photo|logo|banner)/i.test(k);
-   const control=String(v??"").length>110||/(description|content|body|text|paragraph)$/i.test(k)
-    ? '<textarea data-field="'+esc(k)+'">'+esc(v)+'</textarea>'
-    : '<input data-field="'+esc(k)+'" value="'+esc(v)+'">';
-   const upload=isImage?'<div class="image-tools"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-upload="'+esc(k)+'"><span class="muted">JPG, PNG, WEBP or GIF · max 8 MB</span></div>'+(v?'<img class="image-preview" src="'+esc(v)+'" alt="Content image preview">':""):"";
-   return '<div class="field"><label>'+esc(keyLabel(k))+'</label><div>'+control+upload+'</div></div>';
+  const schema=schemaFor(s.section_key);
+  const existing=s.draft_content||{};
+  const ordered=[...schema.map(([key,label])=>({key,label})),...Object.keys(existing).filter(key=>!schema.some(([known])=>known===key)).map(key=>({key,label:keyLabel(key)}))];
+  const fields=ordered.map(({key,label})=>{
+   const v=existing[key]??"";
+   const isImage=/(image|photo|logo|banner)/i.test(key);
+   const long=String(v).length>110||/(description|content|body|paragraph|summary)/i.test(key);
+   const control=long?'<textarea data-field="'+esc(key)+'" placeholder="Enter '+esc(label.toLowerCase())+'">'+esc(v)+'</textarea>':'<input data-field="'+esc(key)+'" value="'+esc(v)+'" placeholder="Enter '+esc(label.toLowerCase())+'">';
+   const upload=isImage?'<div class="image-tools"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-upload="'+esc(key)+'"><span class="muted">JPG, PNG, WEBP or GIF · max 8 MB</span></div>'+(v?'<img class="image-preview" src="'+esc(v)+'" alt="Content image preview">':""):"";
+   return '<div class="field"><label>'+esc(label)+'</label><div>'+control+upload+'</div></div>';
   }).join("");
-  return '<article class="section" data-section-id="'+esc(s.id)+'"><div class="section-top"><div><div class="section-title">'+esc(keyLabel(s.section_key))+'</div><div class="section-key">'+esc(s.section_key)+'</div></div><div class="section-tools"><button class="mini" data-add-field="'+i+'">＋ FIELD</button><button class="mini danger" data-delete-section="'+i+'">DELETE</button></div></div><div class="fields">'+(fields||'<p class="muted">No fields yet. Add a field to begin.</p>')+'</div></article>';
+  return '<article class="section" data-section-id="'+esc(s.id)+'"><div class="section-top"><div><div class="section-title">'+esc(keyLabel(s.section_key))+'</div><div class="section-key">'+esc(s.section_key)+'</div></div><div class="section-tools"><button class="mini" data-add-field="'+i+'">＋ CUSTOM FIELD</button><button class="mini danger" data-delete-section="'+i+'">DELETE</button></div></div><div class="fields">'+fields+'</div></article>';
  }).join("");
  host.querySelectorAll("[data-field]").forEach(input=>input.addEventListener("input",()=>{const card=input.closest("[data-section-id]");const s=sections.find(x=>x.id===card.dataset.sectionId);if(s){s.draft_content[input.dataset.field]=input.value;renderPreview();el("draft-status").textContent="UNSAVED CHANGES";}}));
  host.querySelectorAll("[data-upload]").forEach(input=>input.addEventListener("change",()=>uploadImage(input)));
