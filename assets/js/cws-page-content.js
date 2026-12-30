@@ -64,7 +64,7 @@
       Object.entries(sections).forEach(([key, value]) => applyBoundFields(key, value));
       const c = sections[sectionKey] || {};
       setText(["main h1", "h1"], c.title ?? c.hero_title);
-      setText(["main .hero p", "main .page-hero p", "main .banner p", "main > section:first-of-type p"], c.subtitle ?? c.hero_description);
+      setText(["main .hero p", "main .page-hero p", "main .banner p", "main > section:first-of-type p"], c.hero_subtitle ?? c.subtitle ?? c.hero_description);
       setText(["main .section-heading p", "main .section-intro p", "main section p"], c.description);
       setText(["main h2"], c.heading_2);
       setText(["main section p:nth-of-type(2)"], c.description_2);
