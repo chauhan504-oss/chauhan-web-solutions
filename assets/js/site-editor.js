@@ -129,7 +129,7 @@ async function loadSite(){
  el("sections").innerHTML='<div class="empty">Loading content…</div>';
  const {data,error}=await db.from("site_content").select("id,site_id,section_key,draft_content,published_content,updated_at").eq("site_id",selectedSite.id).order("section_key");
  if(error){notice("Could not load website content: "+error.message,"error");return;}
- sections=(data||[]).map(s=>({...s,draft_content:{...(SECTION_DEFAULTS[s.section_key]||{}),...(s.draft_content||{})}}));
+ sections=(data||[]).map(s=>{const defaults=SECTION_DEFAULTS[s.section_key]||{};const draft={...defaults,...(s.draft_content||{})};for(const [key,value] of Object.entries(defaults)){if(typeof draft[key]!=="string"||!draft[key].trim())draft[key]=value;}return {...s,draft_content:draft};});
  renderSections();el("draft-status").textContent="DRAFT MODE";loadVisualPage();
 }
 async function addSection(){
