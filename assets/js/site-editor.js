@@ -1,6 +1,7 @@
 const CWS_URL="https://bqyjqsweuybhktznftpi.supabase.co";
 const CWS_KEY="sb_publishable_BJtcd_AAzLwznixndZnjnA_v3YOXvvi";
-window.CWS_DB=window.supabase.createClient(CWS_URL,CWS_KEY);\nconst db=window.CWS_DB;
+window.CWS_DB=window.supabase.createClient(CWS_URL,CWS_KEY);
+const db=window.CWS_DB;
 const el=id=>document.getElementById(id);
 let currentUser=null,sites=[],sections=[],selectedSite=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
