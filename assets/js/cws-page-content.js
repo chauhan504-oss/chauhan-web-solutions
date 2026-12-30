@@ -20,7 +20,7 @@
   };
   const setText = (selectors, value) => {
     const node = first(selectors);
-    if (node && typeof value === "string") node.textContent = value;
+    if (node && typeof value === "string" && value.trim()) node.textContent = value;
   };
   async function run() {
     try {
