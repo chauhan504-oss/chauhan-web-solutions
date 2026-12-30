@@ -43,7 +43,8 @@ async function loadSite(){
 async function addSection(){
  if(!selectedSite){notice("Select a website first.","error");return;}
  const raw=prompt("Section name (example: homepage, about, services):");if(!raw)return;
- let key=raw.trim().toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-|-$/g,"");\n if(key==="home")key="homepage";
+ let key=raw.trim().toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-|-$/g,"");
+ if(key==="home")key="homepage";
  if(!key){notice("Please enter a valid section name.","error");return;}
  if(sections.some(s=>s.section_key===key)){notice("That section already exists.","error");return;}
  const pageFields={title:"",subtitle:"",description:"",heading_2:"",description_2:"",image_url:"",button_text:"",button_url:"",phone:"",email:"",address:"",footer_description:""};
