@@ -82,7 +82,7 @@
     await loadItems();
   }
   async function deleteItem(id) {
-    const item=items.find(x=>x.id===id);if(!item||!confirm("Delete “"+item.title+"”? This cannot be undone."))return;
+    const item=items.find(x=>x.id===id);if(!item||!confirm("Delete “" + item.title + "”? This cannot be undone."))return;
     const {error}=await db.from("site_items").delete().eq("id",id).eq("site_id",selectedSite());
     if(error){setNotice("Could not delete item: "+error.message,"error");return;}
     setNotice("Item deleted.","success");await loadItems();
