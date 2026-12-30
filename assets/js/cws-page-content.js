@@ -4,7 +4,7 @@
   const SUPABASE_KEY = "sb_publishable_BJtcd_AAzLwznixndZnjnA_v3YOXvvi";
   const SITE_ID = "b50a65d2-4eb0-4f8b-b43e-f9d198ad0f43";
   const page = (location.pathname.split("/").pop() || "index.html").replace(/\.html?$/i, "").toLowerCase();
-  const sectionKey = page === "index" || !page ? "home" : page;
+  const sectionKey = page === "index" || !page ? "homepage" : page;
   const first = selectors => {
     for (const selector of selectors) {
       const node = document.querySelector(selector);
@@ -44,11 +44,11 @@
       const buttonUrl = safeUrl(c.button_url);
       if (button && buttonUrl && button.tagName === "A") button.href = buttonUrl;
       const image = first(["main .hero img", "main .page-hero img", "main > section:first-of-type img", "main img"]);
-      const imageUrl = safeUrl(c.image_url);
+      const imageUrl = safeUrl(c.image_url ?? c.hero_image);
       if (image && imageUrl) image.src = imageUrl;
-      if (typeof c.phone === "string" && c.phone.trim()) {
+      if (typeof (c.phone ?? c.header_phone) === "string" && (c.phone ?? c.header_phone).trim()) {
         const phone = first(['footer a[href^="tel:"]', '.topbar a[href^="tel:"]']);
-        if (phone) { phone.textContent = c.phone; phone.href = "tel:" + c.phone.replace(/[^0-9+]/g, ""); }
+        if (phone) { phone.textContent = c.phone ?? c.header_phone; phone.href = "tel:" + (c.phone ?? c.header_phone).replace(/[^0-9+]/g, ""); }
       }
       if (typeof c.email === "string" && c.email.trim()) {
         const email = first(['footer a[href^="mailto:"]', '.topbar a[href^="mailto:"]']);
