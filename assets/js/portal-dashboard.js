@@ -55,18 +55,34 @@ $("logout").addEventListener("click", async () => {
   }
 });
 $("refresh").addEventListener("click", loadDashboard);
-$("password-reset").addEventListener("click", async () => {
-  const button = $("password-reset");
-  button.disabled = true;
+const passwordDialog = $("password-dialog");
+$("password-reset").addEventListener("click", () => {
+  $("password-message").textContent = "";
+  $("password-message").className = "dialog-message";
+  $("change-password-form").reset();
+  passwordDialog.showModal();
+  $("new-password").focus();
+});
+$("cancel-password").addEventListener("click", () => passwordDialog.close());
+$("change-password-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = $("new-password").value;
+  const confirmation = $("confirm-password").value;
+  const message = $("password-message");
+  const button = $("save-password");
+  if (password.length < 8) { message.textContent = "Password must contain at least 8 characters."; return; }
+  if (password !== confirmation) { message.textContent = "The passwords do not match. Please check and try again."; return; }
+  button.disabled = true; button.textContent = "SAVING…"; message.textContent = "";
   try {
-    const { data: { user }, error: userError } = await cwsClient.auth.getUser();
-    if (userError || !user?.email) throw userError || new Error("Could not identify your account email.");
-    const { error } = await cwsClient.auth.resetPasswordForEmail(user.email, { redirectTo: passwordResetUrl() });
+    const { error } = await cwsClient.auth.updateUser({ password });
     if (error) throw error;
-    showDashboardNotice("Password reset link sent to " + user.email + ". Open the email and set your new password on the secure reset page.");
+    message.textContent = "Your password has been changed successfully.";
+    message.className = "dialog-message ok";
+    $("change-password-form").reset();
+    setTimeout(() => passwordDialog.close(), 1400);
   } catch (error) {
-    showDashboardNotice("Could not send password reset email: " + (error.message || "Please try again."));
-  } finally { button.disabled = false; }
+    message.textContent = "Could not change password: " + (error.message || "Please try again.");
+  } finally { button.disabled = false; button.textContent = "SAVE PASSWORD"; }
 });
 cwsClient.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_OUT" || !session) window.location.replace("client-portal.html"); });
 loadDashboard();
