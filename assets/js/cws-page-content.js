@@ -15,7 +15,7 @@
       return ["http:", "https:"].includes(url.protocol) ? url.href : "";
     } catch { return ""; }
   };
-  const setText = (selectors, value) => {
+  const safeLink = value => {\n    try { const url = new URL(String(value || ""), location.href); return ["http:", "https:", "mailto:", "tel:"].includes(url.protocol) ? url.href : ""; } catch { return ""; }\n  };\n  const setText = (selectors, value) => {
     if (typeof value !== "string" || !value.trim()) return;
     for (const selector of selectors) {
       const node = document.querySelector(selector);
@@ -39,7 +39,7 @@
       if (typeof value !== "string" || !value.trim()) continue;
       const nodes = document.querySelectorAll('[data-cws-section="' + escapedSection + '"][data-cws-field="' + CSS.escape(field) + '"]');
       nodes.forEach(node => {
-        if (/(image|photo|logo|banner|url)$/i.test(field)) {
+        if (/(image|photo|logo|banner)/i.test(field)) {
           const url = safeUrl(value);
           if (!url) return;
           if (node instanceof HTMLImageElement) node.src = url;
@@ -69,7 +69,7 @@
       setText(["main section p:nth-of-type(2)"], c.description_2);
       setText(["main .btn", "main a.btn", "main button.btn"], c.button_text);
       const button = document.querySelector("main a.btn, main .btn");
-      const buttonUrl = safeUrl(c.button_url);
+      const buttonUrl = safeLink(c.button_url);
       if (button && buttonUrl && button.tagName === "A") button.href = buttonUrl;
       setImage(["main .hero img", "main .page-hero img", "main > section:first-of-type img", "main img"], c.image_url ?? c.hero_image);
       const phone = c.phone ?? c.header_phone;
