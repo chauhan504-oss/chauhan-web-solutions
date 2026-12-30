@@ -46,7 +46,10 @@ async function addSection(){
  const key=raw.trim().toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-|-$/g,"");
  if(!key){notice("Please enter a valid section name.","error");return;}
  if(sections.some(s=>s.section_key===key)){notice("That section already exists.","error");return;}
- const {data,error}=await db.from("site_content").insert({site_id:selectedSite.id,section_key:key,draft_content:{title:"",description:""}}).select("id,site_id,section_key,draft_content,published_content,updated_at").single();
+ const pageFields={title:"",subtitle:"",description:"",heading_2:"",description_2:"",image_url:"",button_text:"",button_url:"",phone:"",email:"",footer_description:""};
+ const defaults=["home","about","services","gallery","blog","contact","cold-storage","banana-ripening","water-cooling","humidifier","refrigeration-units","mortuary-cabinet","commercial-freezer"];
+ const draft=defaults.includes(key)?pageFields:{title:"",description:""};
+ const {data,error}=await db.from("site_content").insert({site_id:selectedSite.id,section_key:key,draft_content:draft}).select("id,site_id,section_key,draft_content,published_content,updated_at").single();
  if(error){notice("Could not add section: "+error.message,"error");return;}
  sections.push(data);renderSections();notice("Section added. Add your text and save the draft.","success");
 }
