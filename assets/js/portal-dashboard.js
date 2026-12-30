@@ -5,6 +5,7 @@ const cwsClient = window.supabase.createClient(CWS_SUPABASE_URL, CWS_SUPABASE_KE
 const $ = (id) => document.getElementById(id);
 function showDashboardNotice(message) { $("dashboard-notice").textContent = message; $("dashboard-notice").style.display = "block"; }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function passwordResetUrl() { return new URL("reset-password.html", window.location.href).toString(); }
 
 async function loadDashboard() {
   const { data: { session }, error: sessionError } = await cwsClient.auth.getSession();
@@ -16,7 +17,6 @@ async function loadDashboard() {
   $("user-email").textContent = user.email || "";
   $("welcome-title").textContent = "Welcome, " + displayName + ".";
   $("avatar").textContent = displayName.trim().charAt(0).toUpperCase();
-
   const { data: sites, error } = await cwsClient.from("client_sites").select("id,site_name,domain,status,created_at").order("created_at", {ascending:false});
   if (error) {
     $("sites-list").innerHTML = '<div class="empty"><b>Your workspace is ready.</b>Website details could not be loaded. Please refresh or contact support.</div>';
@@ -44,26 +44,29 @@ async function loadDashboard() {
   }).join("");
 }
 $("logout").addEventListener("click", async () => {
-  const button = $("logout");
-  button.disabled = true;
-  button.textContent = "SIGNING OUT…";
+  const button = $("logout"); button.disabled = true; button.textContent = "SIGNING OUT…";
   try {
     const { error } = await cwsClient.auth.signOut({ scope: "local" });
     if (error) throw error;
     window.location.replace("client-portal.html?signedout=1");
   } catch (error) {
     showDashboardNotice("Sign out failed. Please try again. " + (error.message || ""));
-    button.disabled = false;
-    button.textContent = "SIGN OUT ↗";
+    button.disabled = false; button.textContent = "SIGN OUT ↗";
   }
 });
 $("refresh").addEventListener("click", loadDashboard);
 $("password-reset").addEventListener("click", async () => {
-  const { data: { user } } = await cwsClient.auth.getUser();
-  if (!user?.email) { showDashboardNotice("Could not identify your account email."); return; }
-  const portalPath = window.location.pathname.replace(/[^/]*$/, "client-portal.html");
-  const { error } = await cwsClient.auth.resetPasswordForEmail(user.email, {redirectTo:window.location.origin + portalPath});
-  if (error) showDashboardNotice(error.message); else showDashboardNotice("If your account is eligible, a password reset link has been sent to " + user.email + ".");
+  const button = $("password-reset");
+  button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await cwsClient.auth.getUser();
+    if (userError || !user?.email) throw userError || new Error("Could not identify your account email.");
+    const { error } = await cwsClient.auth.resetPasswordForEmail(user.email, { redirectTo: passwordResetUrl() });
+    if (error) throw error;
+    showDashboardNotice("Password reset link sent to " + user.email + ". Open the email and set your new password on the secure reset page.");
+  } catch (error) {
+    showDashboardNotice("Could not send password reset email: " + (error.message || "Please try again."));
+  } finally { button.disabled = false; }
 });
 cwsClient.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_OUT" || !session) window.location.replace("client-portal.html"); });
 loadDashboard();
