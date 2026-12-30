@@ -94,5 +94,6 @@
   $("cms-cancel").addEventListener("click",()=>{editingId=null;uploadedImage="";$("cms-form").reset();$("cms-slug").dataset.touched="";$("cms-image-preview").hidden=true;$("cms-form-title").textContent="Add "+(activeType==="blog"?"blog post":activeType==="product"?"product":"gallery photo");$("cms-save").textContent="SAVE ITEM";});
   document.querySelectorAll("[data-cms-tab]").forEach(b=>b.addEventListener("click",()=>setType(b.dataset.cmsTab)));
   $("site-select").addEventListener("change",()=>loadItems());
+  window.addEventListener("cws-sites-ready",()=>loadItems());
   (async()=>{const {data:{session},error}=await db.auth.getSession();if(error||!session)return;user=session.user;setType("blog");})();
 })();
