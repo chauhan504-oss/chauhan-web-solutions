@@ -139,6 +139,7 @@ async function init(){
  const requested=new URLSearchParams(location.search).get("id");
  if(requested&&sites.some(s=>s.id===requested))el("site-select").value=requested;
  await loadSite();
+ window.dispatchEvent(new Event("cws-sites-ready"));
 }
 el("site-select").addEventListener("change",loadSite);
 el("add-section").addEventListener("click",addSection);
