@@ -37,7 +37,8 @@ async function loadAdmin() {
     $("active-count").textContent = siteRows.filter((site) => site.status === "active").length;
     renderClients();
   } catch (error) {
-    $("sites-container").innerHTML = '<div class="empty">Could not load admin data. ' + escapeHtml(error.message) + '</div>';\n    notice("Client management could not load: " + error.message, "error");
+    $("sites-container").innerHTML = '<div class="empty">Could not load admin data. ' + escapeHtml(error.message) + '</div>';
+    notice("Client management could not load: " + error.message, "error");
   }
 }
 function renderClients() {
