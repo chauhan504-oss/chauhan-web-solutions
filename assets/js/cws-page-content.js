@@ -54,7 +54,7 @@
         const email = first(['footer a[href^="mailto:"]', '.topbar a[href^="mailto:"]']);
         if (email) { email.textContent = c.email; email.href = "mailto:" + c.email; }
       }
-      setText(["footer .footer-brand p"], c.footer_description);
+      setText(["footer .footer-brand p"], c.footer_description);\n      if (typeof c.address === "string" && c.address.trim()) {\n        const address = first(["footer .footer-grid > div:last-child p:last-child", ".topbar .wrap > span:last-of-type"]);\n        if (address) address.textContent = c.address;\n      }
       document.documentElement.dataset.cwsPageContent = "loaded";
     } catch (error) {
       console.warn("CWS page content connector:", error.message);
