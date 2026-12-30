@@ -31,7 +31,7 @@ function schemaFor(key){
 let visualBaseUrl="";
 function getVisualUrl(){
  const raw=String(selectedSite?.domain||"").trim();
- if(raw){try{const u=new URL(/^https?:\\/\\//i.test(raw)?raw:"https://"+raw);return u.href.endsWith("/")?u.href:u.href+"/";}catch(e){}}
+ if(raw){try{const u=new URL((raw.startsWith("https://")||raw.startsWith("http://"))?raw:"https://"+raw);return u.href.endsWith("/")?u.href:u.href+"/";}catch(e){}}
  if((selectedSite?.site_name||"").toLowerCase().includes("pinnacle"))return "https://chauhan504-oss.github.io/PINNACLE-COMPANY/";
  return "";
 }
