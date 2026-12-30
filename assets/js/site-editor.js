@@ -28,6 +28,53 @@ function schemaFor(key){
  if(PRODUCT_SECTIONS.has(key))return FIELD_SCHEMAS.product;
  return [["title","Page Title"],["subtitle","Subtitle"],["heading_2","Section Heading"],["description","Page Description"],["description_2","Additional Details"],["image_url","Page Image"],["button_text","Button Text"],["button_url","Button URL"],["phone","Phone Number"],["email","Email Address"],["address","Address"],["footer_description","Footer Description"]];
 }
+let visualBaseUrl="";
+function getVisualUrl(){
+ const raw=String(selectedSite?.domain||"").trim();
+ if(raw){try{const u=new URL(/^https?:\\/\\//i.test(raw)?raw:"https://"+raw);return u.href.endsWith("/")?u.href:u.href+"/";}catch(e){}}
+ if((selectedSite?.site_name||"").toLowerCase().includes("pinnacle"))return "https://chauhan504-oss.github.io/PINNACLE-COMPANY/";
+ return "";
+}
+function loadVisualPage(){
+ const frame=el("visual-frame"),wrap=el("visual-frame-wrap"),hint=el("visual-hint");
+ if(!frame)return;
+ const base=getVisualUrl();
+ if(!base){frame.removeAttribute("src");wrap.classList.remove("loading");hint.textContent="This website does not have a valid public URL in its site settings yet.";return;}
+ visualBaseUrl=base;
+ const page=el("visual-page")?.value||"";
+ frame.src=new URL(page,base).href;
+ wrap.classList.add("loading");
+ hint.textContent="Loading website preview…";
+}
+function connectVisualFrame(){
+ const frame=el("visual-frame");if(!frame)return;
+ frame.addEventListener("load",()=>{
+  const wrap=el("visual-frame-wrap"),hint=el("visual-hint");
+  wrap.classList.remove("loading");
+  try{
+   const doc=frame.contentDocument;
+   if(!doc)throw new Error("Preview document unavailable");
+   doc.addEventListener("click",event=>{
+    const target=event.target.closest("[data-cws-section][data-cws-field]");
+    if(!target)return;
+    event.preventDefault();event.stopPropagation();
+    const sectionKey=target.getAttribute("data-cws-section"),fieldKey=target.getAttribute("data-cws-field");
+    const section=sections.find(s=>s.section_key===sectionKey);
+    if(!section){hint.textContent="This element is marked for editing, but its section (“"+sectionKey+"”) has not been added to this site's content records.";return;}
+    const card=el("sections").querySelector('[data-section-id="'+CSS.escape(section.id)+'"]');
+    let input=card?.querySelector('[data-field="'+CSS.escape(fieldKey)+'"]');
+    if(!input){hint.textContent="The selected field (“"+fieldKey+"”) is not in the editor form yet. Add it as a custom field in the "+sectionKey+" section.";return;}
+    input.scrollIntoView({behavior:"smooth",block:"center"});input.focus();
+    hint.textContent="Selected: "+sectionKey+" → "+fieldKey+". Edit the field below; save or publish to keep the change.";
+    doc.querySelectorAll("[data-cws-section][data-cws-field]").forEach(node=>{node.style.outline="";node.style.outlineOffset="";});
+    target.style.outline="3px solid #d4af37";target.style.outlineOffset="3px";
+   },true);
+   hint.textContent="Preview ready. Click a marked editable element to select its field below.";
+  }catch(error){
+   hint.textContent="Preview loaded, but click-to-edit is unavailable for this URL because the browser blocks cross-origin access. Use the editor fields below.";
+  }
+ });
+}
 function renderPreview(){
  const box=el("preview"); if(!sections.length){box.innerHTML="<h4>Your content preview</h4><p>Add a section and fields to see your changes here.</p>";return;}
  box.innerHTML=sections.map(s=>{const d=s.draft_content||{};const vals=Object.entries(d).filter(([k,v])=>typeof v==="string" && v.trim() && !/(image|photo|logo|banner)/i.test(k)).slice(0,2);return '<div style="padding:8px 0;border-bottom:1px solid #e7ebf2"><h4>'+esc(keyLabel(s.section_key))+'</h4>'+vals.map(([k,v])=>'<p><b>'+esc(keyLabel(k))+':</b> '+esc(v)+'</p>').join("")+'</div>';}).join("");
@@ -62,7 +109,7 @@ async function loadSite(){
  const {data,error}=await db.from("site_content").select("id,site_id,section_key,draft_content,published_content,updated_at").eq("site_id",selectedSite.id).order("section_key");
  if(error){notice("Could not load website content: "+error.message,"error");return;}
  sections=(data||[]).map(s=>({...s,draft_content:s.draft_content||{}}));
- renderSections();el("draft-status").textContent="DRAFT MODE";
+ renderSections();el("draft-status").textContent="DRAFT MODE";loadVisualPage();
 }
 async function addSection(){
  if(!selectedSite){notice("Select a website first.","error");return;}
@@ -166,6 +213,10 @@ async function init(){
  window.dispatchEvent(new Event("cws-sites-ready"));
 }
 el("site-select").addEventListener("change",loadSite);
+connectVisualFrame();
+el("visual-page")?.addEventListener("change",loadVisualPage);
+el("visual-refresh")?.addEventListener("click",loadVisualPage);
+el("visual-open")?.addEventListener("click",()=>{const base=getVisualUrl();if(base)window.open(new URL(el("visual-page")?.value||"",base).href,"_blank","noopener");});
 el("add-section").addEventListener("click",addSection);
 el("save-all").addEventListener("click",()=>saveAll(false));
 el("publish-all").addEventListener("click",()=>{if(confirm("Publish all saved sections for "+(selectedSite?.site_name||"this website")+"?"))saveAll(true);});
