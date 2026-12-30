@@ -64,6 +64,8 @@ function connectVisualFrame(){
     const card=el("sections").querySelector('[data-section-id="'+CSS.escape(section.id)+'"]');
     let input=card?.querySelector('[data-field="'+CSS.escape(fieldKey)+'"]');
     if(!input){hint.textContent="The selected field (“"+fieldKey+"”) is not in the editor form yet. Add it as a custom field in the "+sectionKey+" section.";return;}
+    el("sections").querySelectorAll(".section.open").forEach(node=>node.classList.remove("open"));
+    card.classList.add("open");
     input.scrollIntoView({behavior:"smooth",block:"center"});input.focus();
     hint.textContent="Selected: "+sectionKey+" → "+fieldKey+". Edit the field below; save or publish to keep the change.";
     doc.querySelectorAll("[data-cws-section][data-cws-field]").forEach(node=>{node.style.outline="";node.style.outlineOffset="";});
@@ -96,6 +98,7 @@ function renderSections(){
   }).join("");
   return '<article class="section" data-section-id="'+esc(s.id)+'"><div class="section-top"><div><div class="section-title">'+esc(keyLabel(s.section_key))+'</div><div class="section-key">'+esc(s.section_key)+'</div></div><div class="section-tools"><button class="mini" data-add-field="'+i+'">＋ CUSTOM FIELD</button><button class="mini danger" data-delete-section="'+i+'">DELETE</button></div></div><div class="fields">'+fields+'</div></article>';
  }).join("");
+ host.querySelectorAll(".section-top").forEach(top=>top.addEventListener("click",event=>{if(event.target.closest("button"))return;const card=top.closest(".section");const wasOpen=card.classList.contains("open");host.querySelectorAll(".section.open").forEach(node=>node.classList.remove("open"));if(!wasOpen)card.classList.add("open");}));
  host.querySelectorAll("[data-field]").forEach(input=>input.addEventListener("input",()=>{const card=input.closest("[data-section-id]");const s=sections.find(x=>x.id===card.dataset.sectionId);if(s){s.draft_content[input.dataset.field]=input.value;renderPreview();el("draft-status").textContent="UNSAVED CHANGES";}}));
  host.querySelectorAll("[data-upload]").forEach(input=>input.addEventListener("change",()=>uploadImage(input)));
  host.querySelectorAll("[data-add-field]").forEach(btn=>btn.addEventListener("click",()=>addField(Number(btn.dataset.addField))));
