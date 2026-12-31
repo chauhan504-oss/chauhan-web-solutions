@@ -27,6 +27,8 @@
     for (const selector of selectors) {
       const node = document.querySelector(selector);
       if (!node) continue;
+      // Respect page-level image locks set by the site-specific content connector.
+      if (node.dataset?.cwsImageLocked === "true") continue;
       if (node instanceof HTMLImageElement) node.src = url;
       else node.style.backgroundImage = 'url("' + url.replace(/["\\]/g, "\\$&") + '")';
       return;
