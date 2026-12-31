@@ -9,8 +9,9 @@
   const page = (location.pathname.split("/").pop() || "index.html").replace(/\.html?$/i, "").toLowerCase();
   const sectionKey = page === "index" || !page ? "homepage" : page;
   const safeUrl = (value, protocols = ["http:", "https:"]) => {
+    if (typeof value !== "string" || !value.trim()) return "";
     try {
-      const url = new URL(String(value || ""), location.href);
+      const url = new URL(value.trim(), location.href);
       return protocols.includes(url.protocol) ? url.href : "";
     } catch { return ""; }
   };
